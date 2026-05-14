@@ -1,0 +1,104 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {                                                                                                                                                                                                               
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"                                                                                                                                                                                           
+}               
+
+datasource db {
+  provider = "postgresql"
+}                                                                                                                                                                                                                                
+  
+enum Role {                                                                                                                                                                                                                      
+  TALENT        
+  COMPANY
+  INVESTOR
+  ADMIN
+}
+
+enum Provider {
+  GOOGLE
+  GITHUB
+  LINKEDIN                                                                                                                                                                                                                       
+  EMAIL
+}                                                                                                                                                                                                                                
+                
+model User {                                                                                                                                                                                                                     
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String?                                                                                                                                                                                                          
+  role          Role      @default(TALENT)
+  createdAt     DateTime  @default(now())                                                                                                                                                                                        
+  updatedAt     DateTime  @updatedAt
+                                                                                                                                                                                                                                  
+  accounts      Account[]
+  talentProfile Talent?                                                                                                                                                                                                          
+  companyProfile Company?
+  investorProfile Investor?
+  @@map("users")
+}
+
+model Account {
+  id           String    @id @default(uuid())
+  userId       String
+  provider     Provider                                                                                                                                                                                                          
+  providerId   String
+  accessToken  String                                                                                                                                                                                                            
+  refreshToken String?
+  createdAt    DateTime  @default(now())                                                                                                                                                                                         
+  
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                                                                                        
+                
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+  @@map("auth_providers")
+}                                                                                                                                                                                                                                
+                
+model Talent {                                                                                                                                                                                                                   
+  id          String   @id @default(uuid())
+  userId      String   @unique                                                                                                                                                                                                   
+  fullName    String                                                                                                                                                                                                             
+  headline    String?                                                                                                                                                                                                            
+  bio         String?                                                                                                                                                                                                            
+  skills      String[]
+  experience  Json?
+  education   Json?                                                                                                                                                                                                              
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt                                                                                                                                                                                                
+                                                                                                                                                                                                                                  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                                                                                          
+  @@map("talents")
+}                                                                                                                                                                                                                                
+                                                                                                                                                                                                                                  
+model Company { 
+  id           String   @id @default(uuid())
+  userId       String   @unique                                                                                                                                                                                                  
+  name         String                                                                                                                                                                                                            
+  logo         String?                                                                                                                                                                                                           
+  description  String?                                                                                                                                                                                                           
+  industry     String?                                                                                                                                                                                                           
+  size         String?                                                                                                                                                                                                           
+  website      String?                                                                                                                                                                                                           
+  createdAt    DateTime @default(now())                                                                                                                                                                                          
+  updatedAt    DateTime @updatedAt                                                                                                                                                                                               
+                
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                                                                                         
+  @@map("companies")
+}               
+                                                                                                                                                                                                                                  
+model Investor {                                                                                                                                                                                                                 
+  id             String   @id @default(uuid())
+  userId         String   @unique                                                                                                                                                                                                
+  fullName       String                                                                                                                                                                                                          
+  firmName       String?                                                                                                                                                                                                         
+  investmentFocus String?                                                                                                                                                                                                        
+  bio            String?                                                                                                                                                                                                         
+  createdAt      DateTime @default(now())                                                                                                                                                                                        
+  updatedAt      DateTime @updatedAt                                                                                                                                                                                             
+                                                                                                                                                                                                                                  
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                                                                                       
+  @@map("investors")
+} 
