@@ -35,7 +35,7 @@ const toRoleResponse = (role: string): string => {
 
 router.post("/register", async (req, res, next) => {
 	try {
-		if (!checkAuthRateLimit(req, res)) {
+		if (!(await checkAuthRateLimit(req, res))) {
 			return;
 		}
 
@@ -46,7 +46,7 @@ router.post("/register", async (req, res, next) => {
 		};
 
 		if (!name || !email || !password || password.length < 8) {
-			recordAuthFailure(req, res);
+			await recordAuthFailure(req, res);
 			return res.status(400).json({
 				success: false,
 				message: "Invalid request body",
@@ -56,7 +56,7 @@ router.post("/register", async (req, res, next) => {
 		const normalizedEmail = email.toLowerCase();
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 		if (!emailRegex.test(normalizedEmail)) {
-			recordAuthFailure(req, res);
+			await recordAuthFailure(req, res);
 			return res.status(400).json({
 				success: false,
 				message: "Invalid email",
@@ -68,7 +68,7 @@ router.post("/register", async (req, res, next) => {
 		});
 
 		if (existingUser) {
-			recordAuthFailure(req, res);
+			await recordAuthFailure(req, res);
 			return res.status(409).json({
 				success: false,
 				message: "User already exists",
@@ -95,7 +95,7 @@ router.post("/register", async (req, res, next) => {
 			},
 		});
 
-		clearAuthFailures(req);
+		await clearAuthFailures(req);
 		return res.status(201).json({
 			id: user.id,
 			name: getDisplayName(user),
@@ -109,7 +109,7 @@ router.post("/register", async (req, res, next) => {
 
 router.post("/login", async (req, res, next) => {
 	try {
-		if (!checkAuthRateLimit(req, res)) {
+		if (!(await checkAuthRateLimit(req, res))) {
 			return;
 		}
 
@@ -119,7 +119,7 @@ router.post("/login", async (req, res, next) => {
 		};
 
 		if (!email || !password) {
-			recordAuthFailure(req, res);
+			await recordAuthFailure(req, res);
 			return res.status(400).json({
 				success: false,
 				message: "Invalid request body",
@@ -137,7 +137,7 @@ router.post("/login", async (req, res, next) => {
 		});
 
 		if (!user || !user.passwordHash) {
-			recordAuthFailure(req, res);
+			await recordAuthFailure(req, res);
 			return res.status(401).json({
 				success: false,
 				message: "Invalid credentials",
@@ -146,7 +146,7 @@ router.post("/login", async (req, res, next) => {
 
 		const isValidPassword = await bcrypt.compare(password, user.passwordHash);
 		if (!isValidPassword) {
-			recordAuthFailure(req, res);
+			await recordAuthFailure(req, res);
 			return res.status(401).json({
 				success: false,
 				message: "Invalid credentials",
@@ -159,7 +159,7 @@ router.post("/login", async (req, res, next) => {
 			role: user.role,
 		};
 
-		clearAuthFailures(req);
+		await clearAuthFailures(req);
 		return res.status(200).json({
 			accessToken: createAccessToken(payload),
 			refreshToken: createRefreshToken(payload),
